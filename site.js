@@ -388,6 +388,9 @@
     const pl = tv.parentNode, pb = pl.querySelector('.playbig');
     if (pb) pb.addEventListener('click', () => { tv.play().catch(() => {}); });
     tv.addEventListener('play', () => { pl.classList.add('playing'); document.querySelectorAll('video.loop').forEach((v) => v.pause()); });
+    let sent = false;
+    tv.addEventListener('play', () => { if (!sent) { sent = true; (window.flameEvent && window.flameEvent('play-teaser')); } });
+    tv.addEventListener('ended', () => (window.flameEvent && window.flameEvent('teaser-watched-to-end')));
   }
   document.querySelectorAll('figure.paper .sheet img').forEach((img) => {
     const a = el('a', { href: img.getAttribute('src'), target: '_blank', rel: 'noopener', 'aria-label': 'Open the figure at full size' });
