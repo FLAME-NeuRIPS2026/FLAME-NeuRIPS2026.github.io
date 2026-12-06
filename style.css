@@ -54,6 +54,11 @@ nav.top { position: sticky; top: 0; z-index: 50; height: var(--nav); backdrop-fi
 .nav-links a { font: 700 12.5px/1 'Cond'; letter-spacing: .17em; text-transform: uppercase; color: #a9b2c3; white-space: nowrap; padding: 6px 0; border-bottom: 2px solid transparent; }
 .nav-links a:hover { color: var(--ink); text-decoration: none; }
 .nav-links a.on { color: var(--ember); border-bottom-color: var(--flame); }
+.navcite { flex: none; font: 700 12.5px/1 'Cond'; letter-spacing: .17em; text-transform: uppercase; color: #1c0b02; padding: 9px 16px; border-radius: 999px;
+  background: linear-gradient(180deg, #ff9a4a, #f0601f); box-shadow: 0 0 18px rgba(255, 106, 43, .35); transition: box-shadow .2s, transform .2s; }
+.navcite:hover { text-decoration: none; box-shadow: 0 0 26px rgba(255, 106, 43, .6); transform: translateY(-1px); }
+@keyframes bibglow { 0% { box-shadow: 0 0 0 1px rgba(255, 106, 43, .9), 0 0 40px rgba(255, 106, 43, .55); } 100% { box-shadow: 0 0 0 1px rgba(255, 106, 43, 0), 0 0 0 rgba(255, 106, 43, 0); } }
+#citation:target .bib pre { animation: bibglow 1.8s ease-out; }
 
 /* ---- hero */
 .hero { position: relative; text-align: center; padding: 76px 0 30px; overflow: hidden; }
