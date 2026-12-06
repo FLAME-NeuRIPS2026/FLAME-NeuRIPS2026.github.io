@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FLAME: Adaptive Mixture-of-Experts for Continual Multimodal Multi-Task Learning</title>
+<meta name="description" content="FLAME is a sparse mixture-of-experts model trained on many tasks with different combinations of modalities that keeps learning new tasks after deployment without forgetting earlier ones. NeurIPS 2026.">
+<meta name="theme-color" content="#05070d">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://flame-neurips2026.github.io/">
+<meta property="og:title" content="FLAME: Adaptive Mixture-of-Experts for Continual Multimodal Multi-Task Learning">
+<meta property="og:description" content="One router per modality over a shared pool of experts, and continual learning without forgetting by compressing, stacking and pointing. NeurIPS 2026.">
+<meta property="og:image" content="https://flame-neurips2026.github.io/assets/social.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://flame-neurips2026.github.io/assets/social.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1020'/%3E%3Cpath d='M16 5c1 4 6.5 6 6.5 12.5a6.5 6.5 0 0 1-13 0c0-3.2 2.1-5.3 3.2-6.4 0 2.2 1 3.2 2.1 3.2 0-3.2 0-6.4 1.2-9.3z' fill='%23ff6a2b'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/fonts/Roboto-Black.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/FiraSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="top" aria-label="Sections">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top" aria-label="FLAME, back to top">FLAME</a>
+    <div class="nav-links">
+      <a href="#overview">Overview</a>
+      <a href="#setting">Setting</a>
+      <a href="#method">Method</a>
+      <a href="#continual">FLAME-CL</a>
+      <a href="#results">Results</a>
+      <a href="#beyond">Beyond healthcare</a>
+      <a href="#theory">Theory</a>
+      <a href="#citation">Citation</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <canvas id="embers" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <p class="pill">NeurIPS 2026</p>
+    <h1><span class="word">FLAME</span><span class="sub"><span class="nw">Adaptive Mixture-of-Experts</span> <span class="nw">for Continual</span> <span class="nw">Multimodal Multi-Task Learning</span></span></h1>
+    <p class="authors">
+      <span>Xing Han<sup>1*</sup></span><span>Shravan Chaudhari<sup>1*</sup></span><span>Tanvi Ranade<sup>1</sup></span><span>Rama Chellappa<sup>1</sup></span><span>Suchi Saria<sup>1,2</sup></span>
+    </p>
+    <p class="affils"><span><sup>1</sup>Johns Hopkins University</span><span><sup>2</sup>Bayesian Health</span><span><sup>*</sup>Equal contribution</span></p>
+    <div class="links">
+      <a class="btn primary" href="paper.pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Paper</a>
+      <a class="btn" href="https://github.com/FLAME-NeuRIPS2026/FLAME"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>Code</a>
+      <a class="btn" href="#video"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/></svg>5-minute video</a>
+      <a class="btn" href="#citation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17h4l2-4V7H6v6h3M14 17h4l2-4V7h-6v6h3"/></svg>BibTeX</a>
+    </div>
+
+    <figure class="teaser" id="teaser">
+      <div class="player">
+        <video id="teaserVideo" controls preload="metadata" playsinline poster="assets/teaser/poster.jpg">
+          <source src="assets/teaser/flame_teaser.mp4" type="video/mp4">
+        </video>
+        <button class="playbig" type="button" aria-label="Play the teaser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span>Play teaser</span></button>
+      </div>
+      <figcaption>Teaser · 2:20 · sound on</figcaption>
+    </figure>
+
+    <div class="stats" aria-label="Main results at a glance">
+      <div class="stat"><b>0</b><span>forgetting on all four continual-learning task streams, by construction</span></div>
+      <div class="stat"><b>1 <small>model</small></b><span>for nine clinical tasks, at most 0.024 AUROC behind the best baseline trained for each task</span></div>
+      <div class="stat"><b>74.6<small>M</small></b><span>parameters at inference on the hardest stream, against about 160M for EWC, SAME, TRGE and LwF</span></div>
+      <div class="stat"><b>3.7×</b><span>fewer parameters than one adapter per task on OLMoE-1B-7B, at the same score (28.0 vs 28.1)</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- ================= OVERVIEW -->
+<section class="sec" id="overview">
+  <div class="wrap">
+    <div class="col">
+      <p class="eyebrow">Overview</p>
+      <h2>One model for many tasks, each with its own mix of data</h2>
+      <p class="lede">Clinical prediction tasks rarely use the same inputs. Predicting length of stay can draw on vital signs, clinical notes and chest X-rays; predicting breast cancer risk uses mammograms and tabular records. After a model is deployed, new tasks keep arriving, often with combinations of data the model has not seen, and the data of earlier tasks is often no longer available.</p>
+      <p>FLAME is a sparse mixture-of-experts (MoE) model for this setting. It is trained once on many tasks with different combinations of modalities. After that, it learns new tasks stage by stage with the same, fixed set of experts, without retraining from scratch and without forgetting the tasks it already knows.</p>
+    </div>
+    <div class="ideas">
+      <div class="idea"><span class="k">Idea 1</span><h4>One router per modality</h4><p>Each modality type has its own router into one shared pool of experts, so tasks with any combination of modalities are handled by the same model.</p><a href="#method">Method →</a></div>
+      <div class="idea"><span class="k">Idea 2</span><h4>Experts have unused capacity</h4><p>The inputs routed to an expert are low-rank, so the function it computes uses only a few directions of its weights. The rest are idle.</p><a href="#lowrank">Low-rank experts →</a></div>
+      <div class="idea"><span class="k">FLAME-CL</span><h4>Compress, stack, point</h4><p>Each new stage trains a fresh component for every expert, keeps its top 32 directions and freezes it on a stack. Each task reads the stack only up to its own stage.</p><a href="#continual">Continual learning →</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SETTING -->
+<section class="sec" id="setting">
+  <div class="wrap">
+    <div class="col">
+      <p class="eyebrow">The setting</p>
+      <h2>Many tasks, many mixes of data</h2>
+      <p>We evaluate FLAME on nine prediction tasks from four public clinical datasets, then beyond healthcare: video, audio and text benchmarks, and a 7B-parameter mixture-of-experts language model.</p>
+    </div>
+
+    <div class="board pre" id="board" aria-label="Domains FLAME is evaluated on"></div>
+    <p class="board-note">Healthcare: MIMIC-IV and eICU (intensive care), EMBED (mammography) and ADNI (Alzheimer’s disease). The coloured squares are the modalities each task uses.</p>
+
+    <div class="col">
+      <h3>Tasks share modalities, not input layouts</h3>
+      <p>Each clinical task uses its own subset of six modality types, and the same modality appears in several tasks: vital signs and clinical notes in five tasks, 2-D imaging in six. What a model learns about one modality can therefore be shared across tasks.</p>
+    </div>
+    <div class="card">
+      <div class="mgrid" id="mgrid" role="table" aria-label="Modalities used by each task"></div>
+      <p class="grid-note">Hover over a modality to see which tasks use it, or over a task to see its modalities.</p>
+    </div>
+
+    <div class="col">
+      <h3>Why existing approaches fall short</h3>
+      <p>Most multimodal models expect one fixed set of inputs: they flatten a task’s modalities into one sequence and send it through a single router. A longer time series or a different mix of modalities no longer fits, and what was learned about a modality in one task is not shared with another. When tasks then arrive one after another, fine-tuning on a new task overwrites the old ones, freezing the model leaves it unable to learn, and adding experts for every task makes it grow without limit.</p>
+    </div>
+    <figure class="clip">
+      <div class="frame">
+        <video class="loop" muted loop playsinline preload="none" poster="assets/teaser/loop_problem.jpg" aria-label="Animation from the teaser: a fusion model built for one input layout fails on longer or different inputs; as tasks arrive, a model either forgets old tasks, cannot learn new ones, or grows.">
+          <source src="assets/teaser/loop_problem.mp4" type="video/mp4">
+        </video>
+        <span class="tag">From the teaser</span>
+      </div>
+      <figcaption>Fixed-input fusion, then tasks arriving over time (silent loop from the teaser).</figcaption>
+    </figure>
+    <figure class="paper">
+      <div class="sheet"><img src="assets/figs/fig1_setting.png" alt="Illustration of the setting: during pretraining, tasks such as length of stay and mortality prediction use different modalities recorded at irregular times; after deployment a new task, breast disease prediction, arrives with another combination." loading="lazy" width="2000" height="560"></div>
+      <figcaption><b>Figure 1.</b> The flexi-modal multi-task setting. During pretraining, tasks with different modality combinations, each recorded at irregular time points, are trained together. After deployment, new tasks arrive with combinations not seen before.</figcaption>
+    </figure>
+
+    <div class="col">
+      <h3>What existing models support</h3>
+      <p>Existing multimodal models rarely support both multi-task pretraining and continual learning on new tasks, and none compresses expert knowledge to make room for new tasks.</p>
+    </div>
+    <div class="card tscroll">
+      <table class="caps">
+        <thead>
+          <tr><th></th><th colspan="3">Multimodal multi-task pretraining</th><th colspan="2">Continual learning and shifts</th><th colspan="2">Architecture and efficiency</th></tr>
+          <tr><th>Method</th><th>Flexi-modal<br>inputs</th><th>Temporal<br>irregularity</th><th>Heterogeneous<br>task modalities</th><th>New-task<br>adaptation</th><th>Shift of modality<br>composition</th><th>Sparse MoE<br>routing</th><th>Expert knowledge<br>compression</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>HighMMT</td><td class="y">✓</td><td class="x">✗</td><td class="y">✓</td><td class="x">✗</td><td class="y">✓</td><td class="x">✗</td><td class="na">n/a</td></tr>
+          <tr><td>FuseMoE</td><td class="y">✓</td><td class="y">✓</td><td class="x">✗</td><td class="x">✗</td><td class="x">✗</td><td class="y">✓</td><td class="x">✗</td></tr>
+          <tr><td>Flex-MoE</td><td class="y">✓</td><td class="x">✗</td><td class="x">✗</td><td class="x">✗</td><td class="y">✓</td><td class="y">✓</td><td class="x">✗</td></tr>
+          <tr><td>M<sup>4</sup>oE</td><td class="y">✓</td><td class="x">✗</td><td class="y">✓</td><td class="x">✗</td><td class="y">✓</td><td class="y">✓</td><td class="x">✗</td></tr>
+          <tr><td>SEED</td><td class="x">✗</td><td class="x">✗</td><td class="na">n/a</td><td class="y">✓</td><td class="na">n/a</td><td class="y">✓</td><td class="x">✗</td></tr>
+          <tr><td>Lifelong-MoE</td><td class="x">✗</td><td class="x">✗</td><td class="na">n/a</td><td class="y">✓</td><td class="na">n/a</td><td class="y">✓</td><td class="x">✗</td></tr>
+          <tr class="ours"><td>FLAME</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
+        </tbody>
+      </table>
+      <p class="small" style="margin:14px 0 0">Table 1 of the paper. Capabilities as reported and implemented in the original papers; ✗ means not supported without modification.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= METHOD: ROUTING -->
+<section class="sec" id="method">
+  <div class="wrap">
+    <div class="col">
+      <p class="eyebrow">Idea 1 · One router per modality</p>
+      <h2>Any mix of inputs, one shared pool of experts</h2>
+      <p>FLAME gives each modality type its own router. The router summarizes a whole sequence with temporal attention pooling and sends that summary to its top-K experts (K = 2) of a single shared pool. The same modality from any task therefore goes through the same router and the same experts, and a new task with a new mix of modalities simply reuses the routers of the modalities it has.</p>
+    </div>
+    <figure class="clip">
+      <div class="frame">
+        <video class="loop" muted loop playsinline preload="none" poster="assets/teaser/loop_routing.jpg" aria-label="Animation from the teaser: a query scans an ECG and pools it into one summary; the router picks its top experts; each modality has its own router into a shared pool of experts.">
+          <source src="assets/teaser/loop_routing.mp4" type="video/mp4">
+        </video>
+        <span class="tag">From the teaser</span>
+      </div>
+      <figcaption>Temporal attention pooling, top-K routing, and one router per modality over shared experts (silent loop from the teaser).</figcaption>
+    </figure>
+    <div class="col">
+      <p>Each expert applies a 1-D temporal convolution followed by an MLP, so sequences of any length and any modality can pass through it. Routing is done once per sample rather than per token, so each routing decision sees the whole sequence. Each task combines the outputs for its modalities with learned weights and predicts with its own small head. Two auxiliary losses balance expert use within each router and control how much the modalities of a task share experts.</p>
+    </div>
+    <figure class="paper">
+      <div class="sheet"><img src="assets/figs/fig2_architecture.png" alt="FLAME architecture: modality encoders feed per-modality routers with temporal attention pooling and top-2 gating, which dispatch to a shared pool of experts, each a temporal convolution and an MLP; each task fuses its modalities and has its own head." loading="lazy"></div>
+      <figcaption><b>Figure 2.</b> The FLAME architecture for multi-task pretraining. Each modality is encoded and routed by its own router (temporal attention pooling and top-K gating) into a shared pool of experts. Inputs of the same modality from different tasks (same colour) go through the same router and experts.</figcaption>
+    </figure>
+
+    <div class="col">
+      <h3>What the routers learn</h3>
+      <p>Each modality settles on a small set of experts. Under joint training, tasks that help each other share a routing fingerprint: in MIMIC-IV, IHM and LOS route almost identically, while PHENO carves out experts of its own. Across datasets, tasks occupy disjoint experts. In continual learning, the router heads of earlier stages are frozen, so their fingerprints stay exactly as they were when later tasks arrive.</p>
+    </div>
+    <div class="duo">
+      <figure class="paper">
+        <div class="sheet"><img src="assets/figs/fig17_routing_multitask.png" alt="Bar charts of expert activation ratio and mean gate weight for IHM, LOS and PHENO under joint MIMIC-IV training; IHM and LOS have nearly identical patterns." loading="lazy"></div>
+        <figcaption><b>Figure 17.</b> Per-task, per-modality routing under joint MIMIC-IV training (rows: IHM, LOS, PHENO; five experts). IHM and LOS share a fingerprint.</figcaption>
+      </figure>
+      <figure class="paper">
+        <div class="sheet"><img src="assets/figs/fig21_routing_stages.png" alt="Bar charts of routing for the four mammography views at three continual stages, DENSITY, BIRADS and RISK; the patterns are the same at every stage." loading="lazy"></div>
+        <figcaption><b>Figure 21.</b> Routing at each continual stage on EMBED (DENSITY → BIRADS → RISK). The four mammography views keep their experts at every stage.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ================= METHOD: LOW RANK -->
+<section class="sec" id="lowrank">
+  <div class="wrap">
+    <div class="col">
+      <p class="eyebrow">Idea 2 · Low-rank experts</p>
+      <h2>Experts use only a few directions of their weights</h2>
+      <p>There are two ways an expert ends up using only a few directions. If its weights are low-rank, a few directions carry almost all of the energy. If its inputs are low-rank, training turns the top weight directions toward those inputs, and the other directions see almost nothing. Either way, only the top directions do any work.</p>
+    </div>
+    <figure class="clip">
+      <div class="frame">
+        <video class="loop" muted loop playsinline preload="none" poster="assets/teaser/loop_lowrank.jpg" aria-label="Animation from the teaser: left, low-rank weights with one short arrow; right, inputs on a plane and weight directions turning into it; then the measured spectra for a healthcare MoE and for OLMoE updates.">
+          <source src="assets/teaser/loop_lowrank.mp4" type="video/mp4">
+        </video>
+        <span class="tag">From the teaser</span>
+      </div>
+      <figcaption>Low-rank weights (left) and low-rank inputs (right), then the measured spectra (silent loop from the teaser).</figcaption>
+    </figure>
+    <div class="col">
+      <p>After multi-task pretraining, FLAME’s expert weights look full-rank: their energy is spread over nearly all 128 directions (centre panel below). The inputs that the routers send to each expert are low-rank (left), and so is the function each expert computes on them (right): 90% of this functional energy is reached well before rank 20, and 99% before rank 40.</p>
+    </div>
+    <figure class="paper">
+      <div class="sheet"><img src="assets/figs/fig3_spectra.png" alt="Three panels of cumulative energy against rank for ten expert sublayers: the input spectrum and the data-aware functional energy saturate within about 20 to 40 directions, while the weight-only spectrum rises slowly to full rank." loading="lazy"></div>
+      <figcaption><b>Figure 3.</b> Cumulative top-K energy of the 10 expert sublayers of the first cross-modal MoE block after pretraining on all nine tasks. Left: spectrum of the inputs routed to each expert. Centre: spectrum of the weights alone. Right: functional (data-aware) energy on test activations.</figcaption>
+    </figure>
+    <div class="col">
+      <div class="prop">
+        <div class="k">Proposition 1</div>
+        <p>If the inputs routed to an expert have effective rank <i>r</i>*, the expert’s output is concentrated in an <i>r</i>*-dimensional subspace, whatever the rank of its weights. Formally, if the routed-input covariance <i>C<sub>i</sub></i> with eigenpairs (<i>λ<sub>j</sub></i>, <i>q<sub>j</sub></i>) satisfies <math><munder><mo>∑</mo><mrow><mi>j</mi><mo>&gt;</mo><msup><mi>r</mi><mo>*</mo></msup></mrow></munder><msub><mi>λ</mi><mi>j</mi></msub><mo>≤</mo><mi>ε</mi><mspace width="0.2em"/><mi>tr</mi><mo stretchy="false">(</mo><msub><mi>C</mi><mi>i</mi></msub><mo stretchy="false">)</mo></math>, then</p>
+        <div class="eq" style="margin:14px 0 0;border:0;background:none;padding:6px"><math display="block"><munder><mo>∑</mo><mrow><mi>j</mi><mo>&gt;</mo><msup><mi>r</mi><mo>*</mo></msup></mrow></munder><msub><mi>λ</mi><mi>j</mi></msub><msup><mrow><mo>‖</mo><msub><mi>W</mi><mi>i</mi></msub><msub><mi>q</mi><mi>j</mi></msub><mo>‖</mo></mrow><mn>2</mn></msup><mo>≤</mo><mi>ε</mi><mspace width="0.2em"/><msubsup><mrow><mo>‖</mo><msub><mi>W</mi><mi>i</mi></msub><mo>‖</mo></mrow><mtext>op</mtext><mn>2</mn></msubsup><mspace width="0.2em"/><mi>tr</mi><mo stretchy="false">(</mo><msub><mi>C</mi><mi>i</mi></msub><mo stretchy="false">)</mo></math></div>
+      </div>
+      <p>The remaining directions contribute almost nothing to what the expert computes. FLAME-CL uses them for new tasks instead of adding experts.</p>
+
+      <h3>The same signature on a pretrained language model</h3>
+      <p>We observe this in every model we tested. On OLMoE-1B-7B, each new task’s rank-8 LoRA update keeps 96–99% of its data-aware energy at rank 2, although it keeps only 74–82% of its weight energy. The pretrained OLMoE weights themselves are not low-rank (about 56–59% of data-aware energy at rank 128): what is low-rank is each task’s update.</p>
+    </div>
+    <div class="card col" style="max-width:var(--col)">
+      <svg id="olmoechart" class="chart" role="img" aria-label="Share of each OLMoE task update's energy kept at rank 2: weight-only 74 to 82 percent, data-aware 96 to 99 percent"></svg>
+      <p class="small" style="margin:10px 0 0">Share of each stage’s LoRA update energy kept at rank 2 (of 8), median over experts in layers 8 and 15 (Table 24 of the paper).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FLAME-CL -->
+<section class="sec" id="continual">
+  <div class="wrap">
+    <div class="col">
+      <p class="eyebrow">FLAME-CL · Compress, stack, point</p>
+      <h2>Learning new tasks without forgetting</h2>
+      <p>When a new stage of tasks arrives, every expert gets a fresh component of the same shape as its weight, with its output layer initialized at zero. The component is trained on the new stage’s data only, with everything learned before frozen. After training, it is truncated to its top <i>r</i>&nbsp;=&nbsp;32 singular directions and added to a frozen stack on top of the pretrained weight. The routers grow by one small head per modality and stage, and each new task gets its own task head.</p>
+    </div>
+    <figure class="clip">
+      <div class="frame">
+        <video class="loop" muted loop playsinline preload="none" poster="assets/teaser/loop_stack.jpg" aria-label="Animation from the teaser: the top 32 directions are kept and frozen; stage slices stack on the pretrained expert; each group of tasks reads the stack only up to its own stage.">
+          <source src="assets/teaser/loop_stack.mp4" type="video/mp4">
+        </video>
+        <span class="tag">From the teaser</span>
+      </div>
+      <figcaption>Keep the top 32 directions, freeze, stack; each task reads only up to its own stage (silent loop from the teaser).</figcaption>
+    </figure>
+    <div class="col">
+      <p>Each task keeps a cursor <i>τ</i> to the stage at which it was learned, and its expert weight uses only the slices up to that stage:</p>
+      <div class="eq">
+        <math display="block"><msubsup><mi>W</mi><mi>i</mi><mtext>eff</mtext></msubsup><mo stretchy="false">(</mo><mi>τ</mi><mo stretchy="false">)</mo><mo>=</mo><msubsup><mi>W</mi><mi>i</mi><mrow><mo stretchy="false">(</mo><mn>0</mn><mo stretchy="false">)</mo></mrow></msubsup><mo>+</mo><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>τ</mi></munderover><msubsup><mi>W</mi><mi>i</mi><mrow><mo stretchy="false">(</mo><mi>j</mi><mo stretchy="false">)</mo></mrow></msubsup></math>
+      </div>
+      <p>Slices added at later stages never enter the forward pass of an earlier task, and the slices it does use are frozen, so later stages cannot change its predictions: <b>forgetting is zero by construction</b>. The expert pool keeps its size; each stage adds one rank-32 slice per expert.</p>
+    </div>
+    <figure class="paper narrow">
+      <div class="sheet"><img src="assets/figs/fig4_flamecl.png" alt="FLAME-CL procedure: modality encoders and routers with new heads per stage; each expert has a trainable new component and frozen low-rank components from earlier stages on top of the multitask pretrained weight." loading="lazy"></div>
+      <figcaption><b>Figure 4.</b> The FLAME-CL procedure. Each new task adds a freely trained slice to every expert; after convergence it is truncated to rank <i>r<sub>t</sub></i> and frozen.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ================= RESULTS -->
+<section class="sec" id="results">
+  <div class="wrap">
+    <div class="col">
+      <p class="eyebrow">Results</p>
+      <h2>One model for nine tasks</h2>
+      <p>Trained jointly on all nine tasks, a single FLAME model comes close to the best baseline trained separately for each task (HighMMT, FuseMoE or FlexMoE). The largest gap is 0.024 AUROC, on RISK. Trained once per dataset, FLAME is within 0.01 AUROC of the best baseline on every task.</p>
+    </div>
+    <div class="card">
+      <svg id="gapchart" class="chart" role="img" aria-label="AUROC difference to the best single-task baseline for each of the nine tasks"></svg>
+      <p class="small" style="margin:8px 0 0">AUROC of FLAME minus the best single-task baseline on each task (mean over three runs, Table 2 of the paper). ADNI has one task, so it has no per-dataset model.</p>
+    </div>
+
+    <div class="col">
+      <h3 id="retention">Retention on four task streams</h3>
+      <p>Tasks arrive in stages, and the data of earlier stages is never revisited. Pick a stream and an earlier task to compare its AUROC when it was learned with its AUROC after the last stage. FLAME-CL’s forgetting is zero on all four streams and its average AUROC is the highest on every one. Baselines that forget little on the shorter streams learn the new tasks less well, and on the hardest stream FLAME-CL is the only method with zero forgetting.</p>
+    </div>
+    <div class="card" id="retcard">
+      <div class="ctl" id="setupTabs"><span class="k">Stream</span></div>
+      <div class="ctl" id="taskChips"><span class="k">Task</span></div>
+      <div class="ret">
+        <div>
+          <p class="stream" id="streamLine"></p>
+          <svg id="retchart" class="chart" role="img" aria-label="AUROC of an earlier task when learned and after the last stage, for each method"></svg>
+        </div>
+        <div>
+          <div class="tscroll"><table id="rettable"></table></div>
+          <p class="note" id="retnote"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <h3 id="ablation">The cursor keeps old tasks; the truncation keeps the model small</h3>
+      <p>Removing the cursor brings forgetting back, to the level of the baselines. Keeping full-rank slices instead of rank-32 slices leaves accuracy the same but needs 5.1 times the parameters.</p>
+    </div>
+    <div class="card col tscroll" style="max-width:var(--col)">
+      <table class="abl">
+        <thead><tr><th></th><th class="n">Rank-32 slices</th><th class="n">Full-rank slices</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">With cursor</th><td class="n ours-cell">AUROC 0.793 · F 0.000<span>74.6M parameters</span></td><td class="n">AUROC 0.796 · F 0.000<span>380.0M parameters</span></td></tr>
+          <tr><th scope="row">Without cursor</th><td class="n">AUROC 0.759 · F 0.055<span>74.6M parameters</span></td><td class="n">AUROC 0.762 · F 0.055<span>380.0M parameters</span></td></tr>
+        </tbody>
+      </table>
+      <p class="small" style="margin:12px 0 0">Hardest stream (Setup 4), mean over three seeds. F: forgetting. Parameters at inference.</p>
+    </div>
+
+    <div class="col">
+      <h3 id="rank">How much rank does a new task need?</h3>
+      <p>Because forgetting is zero, every drop after a task’s own stage is truncation cost, and sweeping the kept rank measures it directly. At <i>r</i>&nbsp;=&nbsp;32 every task is within 0.01 AUROC of full rank, although the kept slices hold only 57–69% of the weight energy. The rank needed falls with each stage: tasks of the third stage saturate by rank 2 to 8. With no new capacity at all (<i>r</i>&nbsp;=&nbsp;0), IHM still reaches 0.77, because the routers reuse what earlier stages stored.</p>
+    </div>
+    <div class="card">
+      <svg id="rankchart" class="chart" role="img" aria-label="Heatmap of AUROC for each task of Setup 4 as the rank kept at its own stage grows from 0 to full rank"></svg>
+      <p class="small" style="margin:8px 0 0">Setup 4, seed 42 (Table 19 of the paper). Each column truncates the component of the stage at which that task is learned to rank <i>r</i>, with earlier stages kept at rank 32. Brighter cells are closer to the full-rank AUROC; the outlined row is the default, <i>r</i>&nbsp;=&nbsp;32.</p>
+    </div>
+
+    <div class="col">
+      <h3 id="baselines">More baselines</h3>
+    </div>
+    <div class="minis">
+      <div class="mini"><span class="big">0.92 → 0.51</span><h4>Growing the expert pool still forgets</h4><p>Lifelong-PT adds experts for every new task. In the hardest stream it loses DENSITY (0.92 → 0.51) and PHENO (0.71 → 0.57), ending at 0.70 average AUROC against 0.79 for FLAME-CL.</p></div>
+      <div class="mini"><span class="big">5.2×</span><h4>LoRA on every layer costs more</h4><p>Rank-32 LoRA on the encoders and the MoE reaches similar accuracy (0.800 vs 0.794 in Setup 4), but 125.3M encoder parameters are attributable to it, against 24.0M for FLAME-CL.</p></div>
+      <div class="mini"><span class="big">0.69</span><h4>Retentive or plastic, not both</h4><p>On MOR → RAD, methods with a flat budget learn RAD about as well as FLAME-CL (0.75 vs 0.74) but forget MOR; every baseline that keeps MOR reaches at most 0.69 on RAD.</p></div>
+    </div>
+    <figure class="paper">
+      <div class="sheet"><img src="assets/figs/fig5_trajectories.png" alt="Four panels of AUROC per stage for each task in four continual-learning setups, comparing simple fine-tuning, EWC, LoRA and FLAME-CL, with small panels of encoder and MoE parameters." loading="lazy"></div>
+      <figcaption><b>Figure 5.</b> AUROC of every task seen so far after each stage on the four streams (large panels), and parameters at inference (small panels), seed 42, against simple fine-tuning, EWC and LoRA. FLAME-CL is shown in red; its point at a task’s own stage is before truncation.</figcaption>
+    </figure>
+
+    <div class="col">
+      <h3 id="robust">Corrupted, conflicting and missing modalities</h3>
+      <p>We re-evaluated the eight tasks of the hardest stream with one modality corrupted at a time: Gaussian noise at four strengths, shuffling across patients (well-formed but wrong evidence, as when imaging contradicts the labs), or removal. That is 186 evaluations over 31 task–modality pairs. Below, each task’s most heavily used modality is corrupted.</p>
+    </div>
+    <div class="card col" style="max-width:var(--col)">
+      <svg id="robchart" class="chart" role="img" aria-label="Relative AUROC drop for each task when its dominant modality gets four times noise or is shuffled"></svg>
+      <p class="small" style="margin:8px 0 0">Relative AUROC drop when each task’s dominant modality is corrupted (Table 21 of the paper). Median: 4.8% under 4× noise, 15.1% under shuffling.</p>
+    </div>
+    <div class="col">
+      <ul class="plain">
+        <li><b>Routing isolates modalities.</b> Corrupting one modality left every other modality’s routing unchanged in all 186 conditions.</li>
+        <li><b>The fusion head, not the router, learns which modalities to trust.</b> A modality’s share of the fusion output tracks how much AUROC is lost without it (Spearman ρ = 0.73).</li>
+        <li><b>A missing modality simply does not call its router.</b> No imputation or missing-modality bank is needed.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= BEYOND HEALTHCARE -->
+<section class="sec" id="beyond">
+  <div class="wrap">
+    <div class="col">
+      <p class="eyebrow">Beyond healthcare</p>
+      <h2>A 7B language model, and video, audio and text</h2>
+      <p>Nothing in the recipe is specific to healthcare. We applied FLAME-CL to OLMoE-1B-7B, a mixture-of-experts language model with 7B parameters (64 experts in each of 16 layers), learning five text tasks one after another. Rank-8 LoRA adapters on every expert are truncated to rank 2 after each stage.</p>
+    </div>
+    <div class="card tscroll">
+      <table>
+        <thead><tr><th>Method</th><th class="n">SAMSum<br><small>dialogue</small></th><th class="n">GSM8K<br><small>math</small></th><th class="n">MBPP<br><small>code</small></th><th class="n">CNN/DM<br><small>news</small></th><th class="n">CommonGen<br><small>commonsense</small></th><th class="n">Mean ↑</th><th class="n">F ↓</th><th class="n">Parameters</th></tr></thead>
+        <tbody>
+          <tr><td>Zero-shot</td><td class="n">22.2</td><td class="n">3.0</td><td class="n">1.4</td><td class="n">16.5</td><td class="n">27.7</td><td class="n">14.2</td><td class="n">–</td><td class="n">–</td></tr>
+          <tr><td>One adapter per task</td><td class="n">39.7</td><td class="n">16.2</td><td class="n">20.4</td><td class="n">26.1</td><td class="n">38.0</td><td class="n">28.1</td><td class="n">0.00</td><td class="n">388.0M</td></tr>
+          <tr><td>Sequential, no cursor</td><td class="n">21.4</td><td class="n">2.6</td><td class="n">16.0</td><td class="n">22.2</td><td class="n">36.9</td><td class="n">19.8</td><td class="n">6.71</td><td class="n">77.6M</td></tr>
+          <tr class="ours"><td>FLAME-CL</td><td class="n">39.2</td><td class="n">15.8</td><td class="n">20.8</td><td class="n">26.0</td><td class="n">38.2</td><td class="n">28.0</td><td class="n">0.00</td><td class="n">104.9M</td></tr>
+        </tbody>
+      </table>
+      <p class="small" style="margin:12px 0 0">OLMoE-1B-7B after five stages, in this order: SAMSum, GSM8K, MBPP, CNN/DailyMail, CommonGen. ROUGE-L for SAMSum, CNN/DM and CommonGen; exact match for GSM8K; pass@1 for MBPP (Table 3 of the paper).</p>
+    </div>
+    <div class="col">
+      <p>FLAME-CL matches one adapter per task (28.0 against 28.1 on average) with zero forgetting and 3.7 times fewer parameters. A single adapter trained sequentially without the cursor forgets so much that on SAMSum and GSM8K it ends below the zero-shot model.</p>
+
+      <h3>Video, audio and text, interleaved with clinical tasks</h3>
+      <p>A second stream interleaves CMU-MOSEI (sentiment and emotion intensity) and UR-FUNNY (humor), both video–audio–text, with MIMIC-IV tasks. Every task stays within 0.01 AUROC of its first-learned value, across every switch between clinical and non-clinical data.</p>
+    </div>
+    <div class="card col tscroll" style="max-width:var(--col)">
+      <table>
+        <thead><tr><th>Task</th><th class="n">PHENO</th><th class="n">→ sentiment</th><th class="n">→ humor</th><th class="n">→ LOS</th><th class="n">→ intensity</th><th class="n">→ IHM</th></tr></thead>
+        <tbody>
+          <tr><td>PHENO</td><td class="n">0.71</td><td class="n">0.70</td><td class="n">0.70</td><td class="n">0.70</td><td class="n">0.70</td><td class="n">0.70</td></tr>
+          <tr><td>Sentiment</td><td class="n">–</td><td class="n">0.82</td><td class="n">0.82</td><td class="n">0.82</td><td class="n">0.82</td><td class="n">0.82</td></tr>
+          <tr><td>Humor</td><td class="n">–</td><td class="n">–</td><td class="n">0.69</td><td class="n">0.68</td><td class="n">0.68</td><td class="n">0.68</td></tr>
+          <tr><td>LOS</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">0.82</td><td class="n">0.82</td><td class="n">0.82</td></tr>
+          <tr><td>Intensity</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">0.73</td><td class="n">0.73</td></tr>
+          <tr><td>IHM</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">0.80</td></tr>
+        </tbody>
+      </table>
+      <p class="small" style="margin:12px 0 0">AUROC after each stage (columns), rank 32; standard deviations are at most 0.01 (Table 23 of the paper). PHENO and intensity: macro-averaged over labels; sentiment: over 7 classes.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= NARRATED VIDEO -->
+<section class="sec" id="video">
+  <div class="wrap">
+    <div class="col">
+      <p class="eyebrow">Narrated video</p>
+      <h2>The paper in five minutes</h2>
+    </div>
+    <figure class="teaser" style="margin-top:26px">
+      <div class="player">
+        <video controls preload="none" playsinline poster="assets/video/poster.jpg">
+          <source src="assets/video/flame_neurips2026.mp4" type="video/mp4">
+        </video>
+      </div>
+      <figcaption>A narrated walk-through of the method and results · 5:23</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ================= THEORY -->
+<section class="sec" id="theory">
+  <div class="wrap">
+    <div class="col">
+      <p class="eyebrow">Theory</p>
+      <h2>What is guaranteed</h2>
+      <p>Appendix B of the paper states and proves the following. None of these results depends on the number of experts, the model width or the backbone size.</p>
+      <details><summary><span class="k">Prop. 1</span>Low-rank inputs give a low-rank function</summary><div class="body"><p>If the routed inputs of an expert have effective rank <i>r</i>*, its output lies, up to a small tail, in an <i>r</i>*-dimensional subspace, whatever the rank of its weights. This is why FLAME’s experts have idle directions.</p></div></details>
+      <details><summary><span class="k">Prop. 2</span>Training aligns the weights with the inputs</summary><div class="body"><p>Under gradient flow from a zero-initialized output layer, the right singular vectors of a new component line up with the eigenvectors of its routed-input covariance. So the top singular directions kept by the truncation are the ones the data uses.</p></div></details>
+      <details><summary><span class="k">Prop. 3</span>The truncation error can be estimated from few samples</summary><div class="body"><p>The error of the rank-<i>r<sub>t</sub></i> truncation is estimated faithfully from a number of stage samples that scales with the effective dimension of the routed inputs, not the ambient dimension.</p></div></details>
+      <details><summary><span class="k">Prop. 4</span>Forgetting is exactly zero</summary><div class="body"><p>Every parameter a task uses is frozen after its stage, and the cursor excludes everything added later from its forward pass. The argument does not depend on the optimizer, the loss, the task order or the data.</p></div></details>
+      <details><summary><span class="k">Props. 5–6</span>Truncation costs only the task it compresses, once</summary><div class="body"><p>The cost of truncating a stage’s component equals a tail of its functional energy, is paid once by the tasks of that stage, and does not compound across later stages.</p></div></details>
+      <details><summary><span class="k">Prop. 7</span>A generalization bound with no forgetting term</summary><div class="body"><p>The mean risk over all tasks after the final stage admits a generalization bound with no term for forgetting.</p></div></details>
+      <details><summary><span class="k">Prop. 8</span>When shared experts help or hurt</summary><div class="body"><p>Training on shared experts transfers or interferes according to the inner product of the two tasks’ gradients on the experts they share, scaled by how likely their routing overlaps. Tasks with disjoint modalities therefore interact only through experts both routers happen to select.</p></div></details>
+
+      <h3>Limitations</h3>
+      <ul class="plain">
+        <li><b>Scope.</b> The multimodal evaluation is centred on healthcare. The video–audio–text benchmarks and the 7B text MoE indicate that the mechanisms carry over, but large-scale vision–language continual learning and domains such as autonomous driving and robotics remain to be tested.</li>
+        <li><b>Task identity at inference.</b> The protocol is task-incremental: the task selects its head. Without it, FLAME can still produce every task’s output in one pass by enumerating heads.</li>
+        <li><b>Growth.</b> Parameters grow with the number of stages at a rate set by the kept rank; a constant rank <i>r</i> admits about ⌊<i>d</i>/<i>r</i>⌋ stages of fresh directions, so very long streams need a smaller or decreasing rank.</li>
+        <li><b>Low-rank assumption.</b> Compression is near-lossless when each stage’s functional energy is concentrated in a few directions; where it is not, the rank must be raised.</li>
+        <li><b>Modality reliability.</b> Per-modality routers contain cross-modal conflict but cannot down-weight a degraded input sample by sample.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CITATION -->
+<section class="sec" id="citation">
+  <div class="wrap">
+    <div class="col">
+      <p class="eyebrow">Citation</p>
+      <h2>BibTeX</h2>
+      <div class="bib">
+        <button class="btn copy" id="copyBib" type="button">Copy</button>
+<pre id="bib">@inproceedings{han2026flame,
+  title     = {{FLAME}: Adaptive Mixture-of-Experts for Continual Multimodal Multi-Task Learning},
+  author    = {Han, Xing and Chaudhari, Shravan and Ranade, Tanvi and Chellappa, Rama and Saria, Suchi},
+  booktitle = {Advances in Neural Information Processing Systems},
+  year      = {2026}
+}</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap"><p><span class="brand">FLAME</span> NeurIPS 2026 · Johns Hopkins University and Bayesian Health</p></div>
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>
