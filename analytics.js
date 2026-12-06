@@ -8,7 +8,7 @@
 window.FLAME_STATS = {
   statcounterProject: '',     // e.g. '13012345'
   statcounterSecurity: '',    // e.g. 'a1b2c3d4'
-  goatcounter: '',            // e.g. 'flame-neurips2026'
+  goatcounter: 'flame-neurips2026',
 };
 
 (function () {
