@@ -74,9 +74,8 @@ h1 .sub { display: block; margin: 22px auto 0; max-width: 980px; font: 300 clamp
 .authors { margin: 30px 0 4px; font-size: 18px; color: var(--ink); }
 .authors span { display: inline-block; margin: 0 10px; white-space: nowrap; }
 .star { color: var(--ember); font-weight: 700; font-size: 1.4em; line-height: 0; margin-left: 1px; vertical-align: -.12em; }
-.eqc { margin: 8px 0 6px; font-size: 16.5px; color: var(--muted); }
-.eqc .star { margin-right: 4px; }
-.affils { margin: 0; font-size: 16.5px; color: var(--muted); }
+.affils .star { margin-right: 3px; }
+.affils { margin: 8px 0 0; font-size: 16.5px; color: var(--muted); }
 .affils span { display: inline-block; margin: 0 9px; }
 .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 30px 0 0; }
 .btn { display: inline-flex; align-items: center; gap: 9px; padding: 11px 19px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .15); background: rgba(255, 255, 255, .035);
